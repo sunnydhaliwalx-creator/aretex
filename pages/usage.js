@@ -145,7 +145,7 @@ export default function UsagePage() {
 						<tbody>
 							{filteredRows.map((r, idx) => (
 								<tr key={idx}>
-									<td className="bg-light">{r.item}</td>
+									<td>{r.item}</td>
 									{pharmacyKeys.map((key) => {
 										const p = r.pharmacies && r.pharmacies[key] ? r.pharmacies[key] : { inStockValue: null, usageValue: null };
 										return (
