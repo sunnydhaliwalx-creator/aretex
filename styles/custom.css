@@ -29,6 +29,52 @@ body {
 
 .container {
     flex: 1;
+    width: calc(100% - 2rem);
+    max-width: 2200px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+/* Let data-heavy pages use the available desktop width instead of Bootstrap's
+ * fixed max-width steps. Tables still get a small, responsive gutter at every
+ * viewport size. */
+.table-responsive {
+    width: 100%;
+    min-width: 0;
+}
+
+/* The Usage table can be wider than the viewport. Keep its labels and headers
+ * visible while scrolling through the pharmacy columns and item rows. */
+.usage-table {
+    min-width: max(100%, 720px);
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.usage-table-wrapper {
+    max-height: calc(100vh - 14rem);
+    overflow: auto;
+}
+
+.usage-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background-color: #f8f9fa;
+}
+
+.usage-table th:first-child,
+.usage-table td:first-child {
+    position: sticky;
+    left: 0;
+    min-width: 16rem;
+    z-index: 2;
+    background-color: #f8f9fa;
+    box-shadow: 1px 0 0 rgba(0, 0, 0, 0.15);
+}
+
+.usage-table thead th:first-child {
+    z-index: 4;
 }
 
 .admin-acting-banner {

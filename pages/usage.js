@@ -132,8 +132,8 @@ export default function UsagePage() {
 					/>
 				</div>
 				
-				<div className="table-responsive">
-					<table className="table table-light table-striped table-bordered table-hover">
+				<div className="table-responsive usage-table-wrapper">
+					<table className="table table-light table-striped table-bordered table-hover usage-table">
 						<thead className="table-light table-striped">
 							<tr>
 								<th>Item</th>
