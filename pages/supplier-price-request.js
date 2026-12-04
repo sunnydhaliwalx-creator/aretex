@@ -149,6 +149,7 @@ export default function SupplierPriceRequest() {
           supplier,
           items: pendingUpdates.map((item) => ({
             id: item.id,
+            price_request_id: item.price_request_id,
             price: item.price === '' ? null : Number(item.price),
             is_oos: item.is_oos,
           })),

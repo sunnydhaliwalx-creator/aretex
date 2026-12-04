@@ -116,6 +116,11 @@ const normalizePrice = (value) => {
   return Number(normalized.toFixed(2));
 };
 
+const normalizeRequestId = (value) => {
+  const normalized = Number(value);
+  return Number.isInteger(normalized) && normalized > 0 ? normalized : null;
+};
+
 const executeWithConnection = async (connection, sql, params = []) => {
   const pgSql = toPgPlaceholders(sql);
   return connection.query(pgSql, params);
@@ -225,6 +230,8 @@ export const getPriceRequestForLanding = async (priceRequestId, supplier) => {
   const request = requestRows?.[0];
   if (!request) return null;
 
+  // A supplier link can cover multiple open requests. Keep the landing request
+  // as the access check, but show all outstanding lines for this supplier.
   const items = await execute(`
     SELECT
       pri.id,
@@ -265,13 +272,14 @@ export const getPriceRequestForLanding = async (priceRequestId, supplier) => {
 };
 
 export const updateSupplierPriceResponses = async (priceRequestId, supplier, responses) => {
+  const landingRequestId = normalizeRequestId(priceRequestId);
   const requestRows = await execute(`
     SELECT id, supplier
     FROM price_requests
     WHERE id = ?
       AND LOWER(TRIM(supplier)) = LOWER(TRIM(?))
     LIMIT 1
-  `, [priceRequestId, supplier]);
+  `, [landingRequestId, supplier]);
 
   const request = requestRows?.[0];
   if (!request) {
@@ -297,6 +305,18 @@ export const updateSupplierPriceResponses = async (priceRequestId, supplier, res
         throw new Error('Invalid price_request_item_id in submission');
       }
 
+      const hasItemPriceRequestId = (
+        item?.price_request_id !== undefined
+        && item?.price_request_id !== null
+        && item?.price_request_id !== ''
+      );
+      const itemPriceRequestId = hasItemPriceRequestId
+        ? normalizeRequestId(item.price_request_id)
+        : request.id;
+      if (!itemPriceRequestId) {
+        throw new Error(`Invalid price_request_id for item ${itemId}`);
+      }
+
       if (submittedItemIds.has(itemId)) {
         throw new Error(`Item ${itemId} was submitted more than once`);
       }
@@ -310,13 +330,18 @@ export const updateSupplierPriceResponses = async (priceRequestId, supplier, res
 
       const itemRows = await executeWithConnection(connection, `
         SELECT
+          pri.price_request_id,
+          pr.supplier,
           pri.item_description,
           pri.specific_pharmacy
         FROM price_request_items pri
+        JOIN price_requests pr
+          ON pr.id = pri.price_request_id
         WHERE pri.id = ?
           AND pri.price_request_id = ?
+          AND LOWER(TRIM(pr.supplier)) = LOWER(TRIM(?))
         LIMIT 1
-      `, [itemId, request.id]);
+      `, [itemId, itemPriceRequestId, supplier]);
 
       const requestItem = itemRows?.rows?.[0];
       if (!requestItem) {
@@ -337,9 +362,10 @@ export const updateSupplierPriceResponses = async (priceRequestId, supplier, res
             SELECT 1
             FROM price_requests pr
             WHERE pr.id = price_request_items.price_request_id
+              AND price_request_items.price_request_id = ?
               AND LOWER(TRIM(pr.supplier)) = LOWER(TRIM(?))
           )
-      `, [dbPrice, dbIsOos, itemId, supplier]);
+      `, [dbPrice, dbIsOos, itemId, itemPriceRequestId, supplier]);
 
       if ((result?.rowCount || 0) === 0) {
         throw new Error(`Item ${itemId} was not found for this price request`);
@@ -368,7 +394,7 @@ export const updateSupplierPriceResponses = async (priceRequestId, supplier, res
           'Landing Page'
         )
       `, [
-        request.supplier,
+        requestItem.supplier,
         requestItem.item_description,
         requestItem.specific_pharmacy || '',
         dbPrice,
@@ -392,7 +418,7 @@ export const updateSupplierPriceResponses = async (priceRequestId, supplier, res
             ?
           )
         `, [
-          request.supplier,
+          requestItem.supplier,
           requestItem.item_description,
           requestItem.specific_pharmacy || '',
         ]);
