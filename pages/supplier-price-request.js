@@ -235,7 +235,7 @@ export default function SupplierPriceRequest() {
                         </div>
                         <div className="col-12 col-md-3">
                           <div className="d-md-none fw-semibold small">Pharmacy</div>
-                          {item.specific_pharmacy || '-'}
+                          {item.pharmacy_name || item.pharmacy_code || '-'}
                         </div>
                         <div className="col-12 col-md-2">
                           <div className="d-md-none fw-semibold small">Price</div>

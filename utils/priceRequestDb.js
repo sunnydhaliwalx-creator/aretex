@@ -139,7 +139,8 @@ export const getOutstandingPriceRequests = async () => {
       pr.request_date,
       pri.id AS price_request_item_id,
       pri.item_description,
-      pri.specific_pharmacy
+      pri.pharmacy_code,
+      pri.pharmacy_name
     FROM price_requests pr
     JOIN price_request_items pri
       ON pri.price_request_id = pr.id
@@ -237,7 +238,8 @@ export const getPriceRequestForLanding = async (priceRequestId, supplier) => {
       pri.id,
       pri.price_request_id,
       item_description,
-      specific_pharmacy,
+      pharmacy_code,
+      pharmacy_name,
       price,
       is_oos,
       submitted_datetime
@@ -333,7 +335,8 @@ export const updateSupplierPriceResponses = async (priceRequestId, supplier, res
           pri.price_request_id,
           pr.supplier,
           pri.item_description,
-          pri.specific_pharmacy
+          pri.pharmacy_code,
+          pri.pharmacy_name
         FROM price_request_items pri
         JOIN price_requests pr
           ON pr.id = pri.price_request_id
@@ -396,7 +399,7 @@ export const updateSupplierPriceResponses = async (priceRequestId, supplier, res
       `, [
         requestItem.supplier,
         requestItem.item_description,
-        requestItem.specific_pharmacy || '',
+        requestItem.pharmacy_code || '',
         dbPrice,
       ]);
       priceRecordsCreated += 1;
@@ -420,7 +423,7 @@ export const updateSupplierPriceResponses = async (priceRequestId, supplier, res
         `, [
           requestItem.supplier,
           requestItem.item_description,
-          requestItem.specific_pharmacy || '',
+          requestItem.pharmacy_code || '',
         ]);
         oosStatusRowsCreated += 1;
       }

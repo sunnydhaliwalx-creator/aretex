@@ -175,7 +175,8 @@ CREATE TABLE price_request_items (
   id BIGSERIAL PRIMARY KEY,
   price_request_id INT NOT NULL,
   item_description TEXT NOT NULL,
-  specific_pharmacy VARCHAR(255) NULL,
+  pharmacy_code VARCHAR(255) NULL,
+  pharmacy_name VARCHAR(255) NULL,
   price NUMERIC(12,2) NULL,
   is_oos BOOLEAN NULL,
   submitted_datetime TIMESTAMP(6) NULL,
@@ -216,13 +217,18 @@ The endpoint returns a read-only status check indicating whether `supplier_price
 Create/modify tables using your DB tooling outside of this app.
 
 The production application role also needs permission to write OOS events. Run
-the following as the table owner or a database administrator (adjust the role
-name if `DB_USER` differs):
+`sql/price_request_permissions.sql` as the table owner or a database
+administrator (adjust the role name if `DB_USER` differs):
 
 ```sql
-GRANT INSERT ON TABLE supplier_oos_status TO "web-app-env";
-GRANT USAGE, SELECT ON SEQUENCE supplier_oos_status_id_seq TO "web-app-env";
+GRANT INSERT ON TABLE public.supplier_oos_status TO "web-app-env";
+GRANT USAGE, SELECT ON SEQUENCE public.supplier_oos_status_id_seq TO "web-app-env";
 ```
+
+The supplier landing page does not write to the database when Yes/No is
+clicked. It writes when Submit is clicked; submissions marked out of stock
+also insert an event into `supplier_oos_status` and therefore require the
+table and sequence grants above.
 
 Example query to validate data:
 
@@ -232,7 +238,8 @@ SELECT
   pr.supplier,
   pri.id AS price_request_item_id,
   pri.item_description,
-  pri.specific_pharmacy,
+  pri.pharmacy_code,
+  pri.pharmacy_name,
   pri.price,
   pri.is_oos,
   pr.request_date
