@@ -71,7 +71,9 @@ export default function SupplierPriceRequest() {
           id: Number(item.id),
           price_request_id: Number(item.price_request_id),
           price: normalizePriceInput(item.price),
-          is_oos: item.is_oos === null ? null : Boolean(item.is_oos),
+          // Suppliers normally quote a price, so default OOS to No while
+          // keeping the price field available for entry.
+          is_oos: item.is_oos === null ? false : Boolean(item.is_oos),
         })));
       return requestData;
     } catch (err) {
@@ -113,6 +115,7 @@ export default function SupplierPriceRequest() {
         ? {
             ...item,
             is_oos: value,
+            price: value === true ? '' : item.price,
           }
         : item
     )));
@@ -121,7 +124,7 @@ export default function SupplierPriceRequest() {
   const pendingUpdates = useMemo(() => (
     lineItems.filter((item) => {
       const hasPrice = item.price !== '' && item.price !== null && item.price !== undefined;
-      const hasOos = item.is_oos === true || item.is_oos === false;
+      const hasOos = item.is_oos === true;
       return hasPrice || hasOos;
     })
   ), [lineItems]);
@@ -130,7 +133,7 @@ export default function SupplierPriceRequest() {
 
   const handleSubmit = async () => {
     if (!isReadyToSubmit) {
-      setError('No items were updated. Enter a price or select Yes/No for at least one item.');
+      setError('No items were updated. Enter a price or select Yes for at least one item.');
       return;
     }
 
@@ -245,7 +248,8 @@ export default function SupplierPriceRequest() {
                               type="number"
                               min="0"
                               step="0.01"
-                              className="form-control form-control-sm"
+                              className={`form-control form-control-sm ${item.is_oos === true ? 'bg-light text-muted' : ''}`}
+                              disabled={item.is_oos === true}
                               value={item.price}
                               onChange={(e) => setPrice(item.id, e.target.value)}
                             />
