@@ -237,6 +237,7 @@ export const getPriceRequestForLanding = async (priceRequestId, supplier) => {
     SELECT
       pri.id,
       pri.price_request_id,
+      pr.request_date AS price_request_date,
       item_description,
       pharmacy_code,
       pharmacy_name,
@@ -249,7 +250,7 @@ export const getPriceRequestForLanding = async (priceRequestId, supplier) => {
     WHERE LOWER(TRIM(pr.supplier)) = LOWER(TRIM(?))
       AND price IS NULL
       AND is_oos IS NULL
-    ORDER BY pri.price_request_id ASC, pri.id ASC
+    ORDER BY pr.request_date DESC, pri.price_request_id DESC, pri.id ASC
   `, [supplier]);
 
   const itemCountRows = await execute(`

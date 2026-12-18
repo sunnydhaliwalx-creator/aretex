@@ -129,6 +129,36 @@ export default function SupplierPriceRequest() {
     })
   ), [lineItems]);
 
+  const requestGroups = useMemo(() => {
+    const groups = new Map();
+
+    lineItems.forEach((item) => {
+      const requestId = Number(item.price_request_id) || 0;
+      const key = String(requestId || 'unknown');
+
+      if (!groups.has(key)) {
+        groups.set(key, {
+          requestId,
+          requestDate: item.price_request_date || (
+            requestId === Number(request?.id)
+              ? request?.request_date
+              : ''
+          ),
+          items: [],
+        });
+      }
+
+      groups.get(key).items.push(item);
+    });
+
+    return Array.from(groups.values()).sort((left, right) => {
+      const leftTime = Date.parse(left.requestDate || '') || 0;
+      const rightTime = Date.parse(right.requestDate || '') || 0;
+
+      return rightTime - leftTime || right.requestId - left.requestId;
+    });
+  }, [lineItems, request]);
+
   const isReadyToSubmit = pendingUpdates.length > 0;
 
   const handleSubmit = async () => {
@@ -203,23 +233,25 @@ export default function SupplierPriceRequest() {
                 <h2 className="mb-1">
                   {Number(request?.item_count || 0)} for {request.supplier}
                 </h2>
-                <p className="text-muted mb-3">
-                  Requested on {formatDate(request.request_date)}
-                </p>
-
                 {lineItems.length === 0 ? (
                   <p className="mb-0">You&apos;re all caught up.  Thanks!</p>
                 ) : (
                   <>
-                      <div className="row g-2 mb-2 fw-semibold d-none d-md-flex border-bottom pb-2 small text-uppercase">
-                        <div className="col-12 col-md-1">ID</div>
-                        <div className="col-12 col-md-4">Item</div>
-                        <div className="col-12 col-md-3">Pharmacy</div>
-                        <div className="col-12 col-md-2">Price</div>
-                        <div className="col-12 col-md-2">IS OOS?</div>
-                      </div>
+                    {requestGroups.map((group) => (
+                      <section key={group.requestId || 'unknown'} className="mb-4">
+                        <h5 className="border-bottom pb-2 mb-2">
+                          Requested on {formatDate(group.requestDate) || '—'}
+                        </h5>
 
-                {lineItems.map((item) => (
+                        <div className="row g-2 mb-2 fw-semibold d-none d-md-flex border-bottom pb-2 small text-uppercase">
+                          <div className="col-12 col-md-1">ID</div>
+                          <div className="col-12 col-md-4">Item</div>
+                          <div className="col-12 col-md-3">Pharmacy</div>
+                          <div className="col-12 col-md-2">Price</div>
+                          <div className="col-12 col-md-2">IS OOS?</div>
+                        </div>
+
+                        {group.items.map((item) => (
                   <div
                     key={`${item.price_request_id}-${item.id}`}
                     className="row g-2 py-1 border-bottom align-items-center"
@@ -275,6 +307,8 @@ export default function SupplierPriceRequest() {
                           </div>
                         </div>
                       </div>
+                        ))}
+                      </section>
                     ))}
 
                     <div className="mt-3">
